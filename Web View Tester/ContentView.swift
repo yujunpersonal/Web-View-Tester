@@ -123,7 +123,9 @@ struct ContentView: View {
     @State private var showProStatus = false
     @StateObject private var authManager = AuthSessionManager()
     @Environment(SubscriptionManager.self) private var subscriptionManager
+    @Environment(URLHistoryManager.self) private var historyManager
     @FocusState private var isURLEditorFocused: Bool
+    @Binding var selectedTab: Int
 
     var body: some View {
         NavigationStack {
@@ -220,6 +222,7 @@ struct ContentView: View {
                                 if canLaunch {
                                     guard let url = URL(string: urlString) else { return }
                                     recordLaunch()
+                                    historyManager.addEntry(url: urlString, method: "External Browser")
                                     pendingCallbackSource = .externalBrowser
                                     UIApplication.shared.open(url)
                                 } else {
@@ -292,6 +295,7 @@ struct ContentView: View {
                         Section {
                             Button {
                                 recordLaunch()
+                                historyManager.addEntry(url: urlString, method: "WKWebView")
                                 showWebViewOptions = false
                                 if clearWebViewCookiesBeforeLaunch {
                                     clearWKWebsiteData {
@@ -402,6 +406,7 @@ struct ContentView: View {
                         Section {
                             Button {
                                 recordLaunch()
+                                historyManager.addEntry(url: urlString, method: "SFSafariViewController")
                                 pendingCallbackSource = .safariViewController
                                 safariHistory = []
                                 if let initialURL = URL(string: urlString) {
@@ -481,6 +486,7 @@ struct ContentView: View {
                 guard pendingAuthLaunch else { return }
                 pendingAuthLaunch = false
                 recordLaunch()
+                historyManager.addEntry(url: urlString, method: "ASWebAuthentication")
                 if let url = URL(string: urlString) {
                     let trimmedScheme = pendingAuthScheme.trimmingCharacters(in: .whitespacesAndNewlines)
                     authManager.start(url: url, callbackURLScheme: trimmedScheme.isEmpty ? nil : trimmedScheme, ephemeral: pendingAuthEphemeral)
@@ -545,6 +551,11 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showProStatus) {
                 ProStatusView()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .historyURLSelected)) { notification in
+                if let url = notification.object as? String {
+                    urlString = url
+                }
             }
             .onChange(of: authManager.callbackURL) { _, newValue in
                 if newValue != nil {
@@ -878,5 +889,6 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(selectedTab: .constant(0))
+        .environment(URLHistoryManager())
 }

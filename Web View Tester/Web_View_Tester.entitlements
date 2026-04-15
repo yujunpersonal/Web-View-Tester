@@ -6,5 +6,7 @@
 	<array>
 		<string>applinks:login.buddy.cn</string>
 	</array>
+	<key>com.apple.developer.ubiquity-kvs-container</key>
+	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
 </dict>
 </plist>
